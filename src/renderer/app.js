@@ -211,8 +211,11 @@ function renderQueue() {
     return;
   }
   for (const item of state.items) {
+    const row = document.createElement("div");
+    row.className = `thumb${item.id === state.selectedId ? " active" : ""}`;
     const button = document.createElement("button");
-    button.className = `thumb${item.id === state.selectedId ? " active" : ""}`;
+    button.type = "button";
+    button.className = "thumb-main";
     const faceCount = item.analysis?.faceCount ?? 0;
     const badge =
       item.status === "ready"
@@ -230,8 +233,46 @@ function renderQueue() {
         ${badge}
       </div>`;
     button.addEventListener("click", () => selectItem(item.id));
-    queue.appendChild(button);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "thumb-close";
+    close.title = "Kaldır";
+    close.setAttribute("aria-label", "Fotoğrafı kaldır");
+    close.textContent = "×";
+    close.addEventListener("click", (event) => {
+      event.stopPropagation();
+      removeItem(item.id);
+    });
+    row.append(button, close);
+    queue.appendChild(row);
   }
+}
+
+function removeItem(id) {
+  const index = state.items.findIndex((item) => item.id === id);
+  if (index < 0) return;
+  const wasSelected = state.selectedId === id;
+  state.items.splice(index, 1);
+  if (!wasSelected) {
+    renderQueue();
+    return;
+  }
+  const next = state.items[index] ?? state.items[index - 1] ?? null;
+  if (!next) {
+    state.selectedId = null;
+    $("empty-state").hidden = false;
+    $("inspector-empty").hidden = false;
+    $("inspector-body").hidden = true;
+    $("preview").hidden = true;
+    $("preview").removeAttribute("src");
+    $("checks").innerHTML = "";
+    $("meb-rules").innerHTML = "";
+    $("meb-score").textContent = "—";
+    renderQueue();
+    setStatus("Hazır");
+    return;
+  }
+  selectItem(next.id);
 }
 
 /* -------------------------------------------------------------- select */
@@ -458,7 +499,7 @@ function handleUpdate(status) {
     return;
   }
   if (status.state === "error") {
-    setStatus("Güncelleme denetlenemedi");
+    setStatus("Hazır");
   }
 }
 

@@ -30,11 +30,25 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         run: npm run dist -- --publish never
 
-      - name: Derle ve yayınla (etiketli sürüm)
+      - name: Derle (etiketli sürüm)
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        run: npm run dist -- --publish always
+        run: npm run dist -- --publish never
+
+      - name: Yayınla
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" --title "Biometrik Studio ${{ github.ref_name }}" --notes "MEB fotoğraf düzenleyici" release/*.exe release/*.yml release/*.blockmap
+          $url = "https://github.com/tanidiksite-ux/biometrik-studio/releases/download/${{ github.ref_name }}/latest.yml"
+          $code = "000"
+          for ($i = 0; $i -lt 6; $i++) {
+            Start-Sleep -Seconds 5
+            $code = curl.exe -sS -L -o NUL -w "%{http_code}" -A "electron-updater" $url
+            if ($code -eq "200") { break }
+          }
+          if ($code -ne "200") { throw "latest.yml indirilemedi: $code" }
 
       - name: Kurulum paketini sakla
         uses: actions/upload-artifact@v4
