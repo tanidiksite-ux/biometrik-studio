@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self';" />
+    <title>Biometrik Studio</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">BS</div>
+          <div class="brand-text">
+            <h1>Biometrik Studio</h1>
+            <p>Vesikalık &amp; biyometrik fotoğraf üretimi</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-import" class="btn primary">Fotoğraf Ekle</button>
+          <button id="btn-sheet" class="btn">Baskı Sayfası</button>
+          <button id="btn-batch" class="btn">Hepsini Kaydet</button>
+          <button id="btn-update" class="btn update" hidden>Güncelle</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <div class="sidebar-head">
+            <span>Kuyruk</span>
+            <span id="queue-count" class="pill">0</span>
+          </div>
+          <div id="queue" class="queue">
+            <div class="queue-empty">Henüz fotoğraf yok.<br /><small>Fotoğraf Ekle ile başlayın.</small></div>
+          </div>
+          <div class="sidebar-foot">
+            <button id="btn-folder" class="btn ghost full">Klasörden Ekle</button>
+          </div>
+        </aside>
+
+        <section class="canvas-area">
+          <div class="stage" id="stage">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon">⌾</div>
+              <h2>Fotoğraf seçin</h2>
+              <p>Yüz algılama, arka plan temizleme ve biyometrik kadraj otomatik uygulanır.</p>
+              <button id="btn-import-2" class="btn primary">Fotoğraf Ekle</button>
+            </div>
+            <img id="preview" alt="Önizleme" hidden />
+            <div id="preview-loading" class="preview-loading" hidden><span class="spinner"></span> İşleniyor…</div>
+          </div>
+          <div class="checks" id="checks"></div>
+        </section>
+
+        <aside class="inspector" id="inspector">
+          <div class="inspector-empty" id="inspector-empty">
+            <p>Bir fotoğraf seçildiğinde ayarlar burada görünür.</p>
+          </div>
+
+          <div class="inspector-body" id="inspector-body" hidden>
+            <section class="panel" id="meb-panel">
+              <div class="meb-head">
+                <h3>MEB Kontrolü</h3>
+                <span id="meb-score" class="meb-score">—</span>
+              </div>
+              <ul id="meb-rules" class="meb-rules"></ul>
+            </section>
+
+            <section class="panel">
+              <h3>Kadraj</h3>
+              <label class="field">
+                <span>Ölçü</span>
+                <select id="preset-select"></select>
+              </label>
+              <label class="field">
+                <span>Baş yüksekliği <b id="head-value">75%</b></span>
+                <input id="head-range" type="range" min="50" max="95" step="1" />
+              </label>
+              <label class="field">
+                <span>Dikey konum <b id="shift-value">0</b></span>
+                <input id="shift-range" type="range" min="-15" max="15" step="1" />
+              </label>
+              <label class="field">
+                <span>Yakınlaştırma <b id="zoom-value">1.00×</b></span>
+                <input id="zoom-range" type="range" min="70" max="180" step="1" />
+              </label>
+              <label class="field">
+                <span>Yatay ortalama <b id="offsetx-value">50%</b></span>
+                <input id="offsetx-range" type="range" min="35" max="65" step="1" />
+              </label>
+            </section>
+
+            <section class="panel">
+              <h3>Arka plan</h3>
+              <div class="swatches" id="swatches"></div>
+              <label class="switch">
+                <input id="bg-remove" type="checkbox" checked />
+                <span>Arka planı otomatik sil</span>
+              </label>
+            </section>
+
+            <section class="panel">
+              <h3>Rötuş</h3>
+              <label class="field">
+                <span>Yumuşatma <b id="smooth-value">18</b></span>
+                <input id="smooth-range" type="range" min="0" max="100" step="1" />
+              </label>
+              <label class="field">
+                <span>Parlaklık <b id="brightness-value">0</b></span>
+                <input id="brightness-range" type="range" min="-40" max="40" step="1" />
+              </label>
+              <label class="field">
+                <span>Kontrast <b id="contrast-value">0</b></span>
+                <input id="contrast-range" type="range" min="-40" max="40" step="1" />
+              </label>
+              <label class="field">
+                <span>Doygunluk <b id="saturation-value">0</b></span>
+                <input id="saturation-range" type="range" min="-40" max="40" step="1" />
+              </label>
+            </section>
+
+            <section class="panel">
+              <h3>Dışa aktar</h3>
+              <div class="export-row">
+                <button id="btn-export" class="btn primary full">Fotoğrafı Kaydet</button>
+              </div>
+              <button id="btn-apply-all" class="btn ghost full spaced">Bu ayarı tümüne uygula</button>
+              <p class="hint" id="export-hint">300 DPI JPEG olarak kaydedilir.</p>
+            </section>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="statusbar">
+        <span id="status-text">Hazır</span>
+        <span class="status-right">
+          <span id="status-size">—</span>
+          <span class="dot"></span>
+          <span id="status-dpi">300 DPI</span>
+        </span>
+      </footer>
+    </div>
+
+    <div class="modal" id="sheet-modal" hidden>
+      <div class="modal-card">
+        <header class="modal-head">
+          <h2>Baskı Sayfası</h2>
+          <button id="btn-close-sheet" class="btn ghost">Kapat</button>
+        </header>
+        <div class="modal-body">
+          <div class="sheet-preview"><img id="sheet-image" alt="Baskı önizleme" /></div>
+          <div class="sheet-controls">
+            <label class="field">
+              <span>Kağıt</span>
+              <select id="paper-select"></select>
+            </label>
+            <label class="field">
+              <span>Boşluk (mm) <b id="gap-value">3</b></span>
+              <input id="gap-range" type="range" min="0" max="12" step="1" />
+            </label>
+            <label class="switch">
+              <input id="cut-marks" type="checkbox" checked />
+              <span>Kesim çizgileri</span>
+            </label>
+            <p class="hint" id="sheet-info">—</p>
+            <button id="btn-export-sheet" class="btn primary full">Sayfayı Kaydet</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toasts" id="toasts"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

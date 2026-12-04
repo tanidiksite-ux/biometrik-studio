@@ -1,0 +1,67 @@
+{
+  "name": "biometrik-studio",
+  "version": "0.2.0",
+  "private": true,
+  "author": "Biometrik Studio",
+  "description": "Biyometrik / vesikalik fotograf uretim studyosu - lisanssiz, cevrimdisi masaustu uygulamasi",
+  "main": "src/main/main.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tanidiksite-ux/biometrik-studio.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:portable": "electron-builder --win portable --x64",
+    "release": "electron-builder --win nsis --x64 --publish always"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "electron-updater": "^6.8.11",
+    "onnxruntime-node": "1.31.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.biometrik.studio",
+    "productName": "Biometrik Studio",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tanidiksite-ux",
+        "repo": "biometrik-studio"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Biometrik Studio",
+      "artifactName": "Biometrik-Studio-Setup-${version}.exe"
+    }
+  },
+  "allowScripts": {
+    "electron@45.6.0": true,
+    "onnxruntime-node@1.31.1": true
+  }
+}
