@@ -4,11 +4,10 @@ const { app, BrowserWindow, ipcMain, dialog, shell, nativeTheme } = require("ele
 const path = require("node:path");
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
-const sharp = require("sharp");
 const AdmZip = require("adm-zip");
 const { autoUpdater } = require("electron-updater");
-const { analyzePhoto, renderPhoto, renderSheet } = require("./pipeline/render");
-const { PHOTO_PRESETS, PAPER_PRESETS, BACKGROUNDS, DEFAULT_OPTIONS } = require("./pipeline/presets");
+const { analyzePhoto, renderPhoto } = require("./pipeline/render");
+const { PHOTO_PRESETS, DEFAULT_OPTIONS } = require("./pipeline/presets");
 
 const SETTINGS_FILE = () => path.join(app.getPath("userData"), "settings.json");
 
@@ -46,7 +45,7 @@ function registerIpc() {
       version: app.getVersion(),
       electron: process.versions.electron,
       settings,
-      presets: { photo: PHOTO_PRESETS, paper: PAPER_PRESETS, backgrounds: BACKGROUNDS },
+      presets: { photo: PHOTO_PRESETS },
       defaults: DEFAULT_OPTIONS,
     });
   });
@@ -99,38 +98,11 @@ function registerIpc() {
       const rendered = await renderPhoto(filePath, options, { preview: false });
       const dir = directory ?? (await writeSettings({})).lastExportFolder ?? app.getPath("pictures");
       await fsp.mkdir(dir, { recursive: true });
-      const name = `${baseName || "vesikalik"}-${Date.now().toString(36)}.jpg`;
+      const name = `${baseName || "meb"}-${Date.now().toString(36)}.jpg`;
       const target = path.join(dir, name);
       await fsp.writeFile(target, rendered.buffer);
       await writeSettings({ lastExportFolder: dir });
       return ok({ file: target, meta: rendered.meta });
-    } catch (error) {
-      return fail(error);
-    }
-  });
-
-  ipcMain.handle("sheet:render", async (_event, { paths, config, preview = true }) => {
-    try {
-      const sheet = await renderSheet(paths, config);
-      let buffer = sheet.buffer;
-      if (preview) {
-        buffer = await sharp(buffer).resize({ width: 900 }).jpeg({ quality: 84 }).toBuffer();
-      }
-      return ok({ preview: dataUrl(buffer), layout: sheet.layout, width: sheet.width, height: sheet.height });
-    } catch (error) {
-      return fail(error);
-    }
-  });
-
-  ipcMain.handle("sheet:export", async (_event, { paths, config, directory, baseName }) => {
-    try {
-      const sheet = await renderSheet(paths, config);
-      const dir = directory ?? readSettings().lastExportFolder ?? app.getPath("pictures");
-      await fsp.mkdir(dir, { recursive: true });
-      const target = path.join(dir, `${baseName || "baski"}-${Date.now().toString(36)}.jpg`);
-      await fsp.writeFile(target, sheet.buffer);
-      await writeSettings({ lastExportFolder: dir });
-      return ok({ file: target, layout: sheet.layout });
     } catch (error) {
       return fail(error);
     }
@@ -141,7 +113,7 @@ function registerIpc() {
       if (!Array.isArray(items) || items.length === 0) throw new Error("Aktarilacak fotograf yok.");
       const root = directory ?? readSettings().lastExportFolder ?? app.getPath("pictures");
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-      const folder = path.join(root, `${baseName || "vesikalik"}-${stamp}`);
+      const folder = path.join(root, `${baseName || "meb"}-${stamp}`);
       await fsp.mkdir(folder, { recursive: true });
 
       const produced = [];

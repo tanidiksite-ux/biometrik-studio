@@ -38,7 +38,7 @@ MEB/ICAO şablonundaki ek ölçüler (bilgilendirme amaçlı, geçişi engelleme
 | Gri/gölgeli arka plan | Ön plan maskesi dışındaki her piksel tam beyaza çekilir; yarı saydam kenar halkası temizlenir |
 | Baş eğikliği | Göz çizgisinin açısı ölçülür, görüntü ters yönde döndürülür (kaynak + çıktı ölçeğinde iki aşamalı) |
 | Yüz kadrajı | Yüz yüksekliği %56,6'ya (17,3–19,5 mm bandının ortası), göz hattı %43,4'e oturtulur |
-| Yatay ortalama | Yüz kutusunun merkezi görüntü merkezine alınır |
+| Yatay ortalama | Burun orta çizgiye alınır. Kaydırıcı bundan sonra uygulanır; 50% ek kaydırma yapmaz |
 | Renk kayması | Yüz bölgesinin Cr/Cb ortalaması ölçülür; ten rengi bandının dışındaysa tüm görüntü sınırlı şekilde kaydırılır |
 | Kırmızı göz | Göz çevresinde R kanalı baskın, koyu ve doygun pikseller nötrleştirilir; cilt ve göz akı korunur |
 
@@ -47,8 +47,8 @@ MEB/ICAO şablonundaki ek ölçüler (bilgilendirme amaçlı, geçişi engelleme
 1. `Biometrik Studio`'yu aç.
 2. Fotoğrafları sürükle-bırak (veya **Fotoğraf Ekle** / **Klasörden Ekle**).
 3. Sağ üstteki **MEB Kontrolü** panelinde 6/6 TAMAM olana kadar ayarla.
-   - Genelde otomatik gelir; olmazsa **Baş yüksekliği**, **Dikey konum** ve **Yakınlaştırma**
-     kaydırıcılarıyla ince ayar yap.
+   - **Yatay ortalama** 50% kalsın; burun ortaya alınır.
+   - Kaydırıcıyı ancak MEB hâlâ ortalanmamış derse oynat.
 4. **Fotoğrafı Kaydet** (tek dosya) veya **Hepsini Kaydet** (kuyruğun tamamı + ZIP).
 
 Kaydedilen dosya tam olarak 394×512 piksel, 400 DPI olur.

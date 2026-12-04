@@ -1,12 +1,9 @@
 const state = {
   info: null,
-  presets: { photo: [], paper: [], backgrounds: [] },
+  presets: { photo: [] },
   defaults: null,
   items: [],
   selectedId: null,
-  paperId: "paper-10x15",
-  gapMm: 3,
-  cutMarks: true,
   busy: false,
   renderToken: 0,
 };
@@ -37,54 +34,8 @@ async function init() {
   state.info = info;
   state.presets = info.presets;
   state.defaults = info.defaults;
-
-  const presetSelect = $("preset-select");
-  for (const preset of info.presets.photo) {
-    const option = document.createElement("option");
-    option.value = preset.id;
-    option.textContent = preset.label;
-    presetSelect.appendChild(option);
-  }
-  presetSelect.value = info.defaults.presetId;
-
-  const paperSelect = $("paper-select");
-  for (const paper of info.presets.paper) {
-    const option = document.createElement("option");
-    option.value = paper.id;
-    option.textContent = paper.label;
-    paperSelect.appendChild(option);
-  }
-  paperSelect.value = state.paperId;
-
-  renderSwatches();
   wireEvents();
   setStatus("Hazır");
-}
-
-function renderSwatches() {
-  const container = $("swatches");
-  container.innerHTML = "";
-  for (const background of state.presets.backgrounds) {
-    const button = document.createElement("button");
-    button.className = "swatch";
-    button.style.background = background.color;
-    button.title = background.label;
-    button.dataset.color = background.color;
-    button.addEventListener("click", () => {
-      const item = selected();
-      if (!item) return;
-      item.options.background = { type: "color", color: background.color };
-      syncSwatches(background.color);
-      scheduleRender();
-    });
-    container.appendChild(button);
-  }
-}
-
-function syncSwatches(activeColor) {
-  for (const el of $("swatches").querySelectorAll(".swatch")) {
-    el.classList.toggle("active", el.dataset.color === activeColor);
-  }
 }
 
 /* --------------------------------------------------------------- events */
@@ -93,10 +44,7 @@ function wireEvents() {
   $("btn-import").addEventListener("click", importImages);
   $("btn-import-2").addEventListener("click", importImages);
   $("btn-folder").addEventListener("click", importFolder);
-  $("btn-sheet").addEventListener("click", openSheet);
-  $("btn-close-sheet").addEventListener("click", () => ($("sheet-modal").hidden = true));
   $("btn-export").addEventListener("click", exportPhoto);
-  $("btn-export-sheet").addEventListener("click", exportSheet);
   $("btn-batch").addEventListener("click", exportBatch);
   $("btn-update").addEventListener("click", async () => {
     setStatus("Güncelleme kuruluyor…");
@@ -110,17 +58,6 @@ function wireEvents() {
       return;
     }
     setStatus(`İşleniyor ${progress.index + 1}/${progress.total} · ${progress.name}`);
-  });
-
-  $("preset-select").addEventListener("change", (event) => {
-    const item = selected();
-    if (!item) return;
-    item.options.presetId = event.target.value;
-    item.options.headRatio = null;
-    const preset = state.presets.photo.find((p) => p.id === event.target.value);
-    if (preset) $("head-range").value = String(Math.round(preset.headRatio * 100));
-    syncLabels();
-    scheduleRender();
   });
 
   bindRange("head-range", "head-value", (value) => `${value}%`, (item, value) => {
@@ -155,26 +92,11 @@ function wireEvents() {
     scheduleRender();
   });
 
-  $("paper-select").addEventListener("change", (event) => {
-    state.paperId = event.target.value;
-    renderSheetPreview();
-  });
-  $("gap-range").addEventListener("input", (event) => {
-    state.gapMm = Number(event.target.value);
-    $("gap-value").textContent = event.target.value;
-    renderSheetPreview();
-  });
-  $("cut-marks").addEventListener("change", (event) => {
-    state.cutMarks = event.target.checked;
-    renderSheetPreview();
-  });
-
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
       event.preventDefault();
       importImages();
     }
-    if (event.key === "Escape" && !$("sheet-modal").hidden) $("sheet-modal").hidden = true;
   });
 
   window.studio.onOpenFiles((paths) => addPaths(paths));
@@ -323,7 +245,6 @@ function selectItem(id) {
   $("inspector-empty").hidden = true;
   $("inspector-body").hidden = false;
   $("preview").hidden = false;
-  $("preset-select").value = item.options.presetId;
   $("head-range").value = String(Math.round((item.options.headRatio ?? defaultHead(item)) * 100));
   $("shift-range").value = String(Math.round((item.options.eyeLineOffset ?? 0) * 100));
   $("zoom-range").value = String(Math.round((item.options.zoom ?? 1) * 100));
@@ -333,8 +254,6 @@ function selectItem(id) {
   $("contrast-range").value = String(item.options.retouch.contrast);
   $("saturation-range").value = String(item.options.retouch.saturation);
   $("bg-remove").checked = item.options.removeBackground !== false;
-  const preset = state.presets.photo.find((p) => p.id === item.options.presetId);
-  syncSwatches(item.options.background?.color ?? preset?.background ?? "#ffffff");
   syncLabels();
   if (item.meta) showChecks(item.meta);
   if (item.thumb) $("preview").src = item.thumb;
@@ -440,7 +359,6 @@ async function exportPhoto() {
 function setBusy(value) {
   state.busy = value;
   $("btn-export").disabled = value;
-  $("btn-export-sheet").disabled = value;
   $("btn-batch").disabled = value;
 }
 
@@ -470,7 +388,7 @@ async function exportBatch() {
   setStatus(`Toplu işlem başladı · ${ready.length} fotoğraf`);
   const result = await window.studio.exportBatch({
     items: ready.map((item) => ({ path: item.path, options: item.options })),
-    baseName: "vesikalik",
+    baseName: "meb",
     zip: true,
   });
   setBusy(false);
@@ -486,66 +404,6 @@ async function exportBatch() {
     failed ? "error" : "ok",
   );
   if (result.archive) toast(`Arşiv: ${result.archive}`, "ok");
-}
-
-/* --------------------------------------------------------------- sheet */
-
-async function openSheet() {
-  const ready = state.items.filter((item) => item.status === "ready");
-  if (ready.length === 0) {
-    toast("Önce en az bir fotoğraf ekleyin.", "error");
-    return;
-  }
-  $("sheet-modal").hidden = false;
-  await renderSheetPreview();
-}
-
-let sheetTimer = null;
-function renderSheetPreview() {
-  clearTimeout(sheetTimer);
-  sheetTimer = setTimeout(async () => {
-    const ready = state.items.filter((item) => item.status === "ready");
-    if (ready.length === 0) return;
-    $("sheet-info").textContent = "Hazırlanıyor…";
-    const result = await window.studio.renderSheet({
-      paths: ready.map((item) => item.path),
-      config: {
-        paperId: state.paperId,
-        gapMm: state.gapMm,
-        cutMarks: state.cutMarks,
-        options: ready[0]?.options,
-      },
-      preview: true,
-    });
-    if (!result.ok) {
-      $("sheet-info").textContent = result.error;
-      return;
-    }
-    $("sheet-image").src = result.preview;
-    $("sheet-info").textContent = `${result.layout.count} fotoğraf · ${result.layout.cols}×${result.layout.rows} düzen · ${result.width}×${result.height} px`;
-  }, 150);
-}
-
-async function exportSheet() {
-  const ready = state.items.filter((item) => item.status === "ready");
-  if (ready.length === 0) return;
-  setBusy(true);
-  const result = await window.studio.exportSheet({
-    paths: ready.map((item) => item.path),
-    config: {
-      paperId: state.paperId,
-      gapMm: state.gapMm,
-      cutMarks: state.cutMarks,
-      options: ready[0]?.options,
-    },
-    baseName: "baski",
-  });
-  setBusy(false);
-  if (!result.ok) {
-    toast(result.error, "error");
-    return;
-  }
-  toast(`Baskı sayfası kaydedildi: ${result.file}`, "ok");
 }
 
 function renderMebReport(report) {
@@ -612,6 +470,6 @@ init().catch((error) => toast(String(error), "error"));
 
 // Gelistirme sirasinda CDP/otomasyon ile durumu incelemek icin.
 Object.defineProperty(window, "__studio", {
-  value: { state, selected, scheduleRender, renderPreview, exportPhoto, renderSheetPreview },
+  value: { state, selected, scheduleRender, renderPreview, exportPhoto },
   enumerable: false,
 });

@@ -2,7 +2,7 @@
 
 Vesikalık ve biyometrik fotoğraf üretimi için **lisanssız**, tamamen çevrimdışı çalışan Windows masaüstü uygulaması.
 
-Fotoğrafı içeri alır; yüzü algılar, arka planı siler, biyometrik kurallara göre kadrajı otomatik ayarlar, 300 DPI olarak kaydeder ve baskı sayfası (N-up) üretir.
+Taranmış fotoğrafı MEB yüklemesine uygun hale getirir: 394×512 piksel, 400 DPI, beyaz zemin. Başka ölçü ve baskı sayfası yoktur.
 
 ---
 
@@ -12,12 +12,11 @@ Fotoğrafı içeri alır; yüzü algılar, arka planı siler, biyometrik kuralla
 |---|---|
 | **Otomatik kadraj** | Yüz + 5 nokta işaretçisi (gözler, burun, ağız köşeleri) ile baş yüksekliği ve göz hattı hedefe göre kırpma |
 | **Arka plan** | u2netp ile ön plan maskesi; beyaz, kırık beyaz, gri, mavi, lacivert, kırmızı zemin |
-| **Ölçü presetleri** | Vesikalık 50×60, Biyometrik 40×60, Schengen 35×45, ABD 2×2 inç, 30×40, 25×35 |
-| **Biyometrik kontrol** | Baş oranı, göz hattı, yatay ortalama, parlaklık, keskinlik, kontrast — uyarı ve hata listesi |
-| **Rötuş** | Parlaklık, kontrast, doygunluk, yumuşatma, keskinleştirme |
-| **Baskı sayfası** | 10×15 / A4 / A5, ayarlanabilir boşluk, kesim çizgileri, otomatik N-up yerleşim |
-| **Giriş** | Dosya seçici, sürükle-bırak, komut satırı / "Birlikte aç" |
-| **Çıkış** | 300 DPI JPEG, fiziksel ölçüyle eşleşen piksel boyutu |
+| **Ölçü** | Yalnızca MEB 25×32,5 mm · 394×512 px · 400 DPI |
+| **MEB kontrolü** | Açık zemin, tek yüz, ten rengi, kırmızı göz, burun ortası |
+| **Rötuş** | Parlaklık, kontrast, doygunluk, yumuşatma |
+| **Giriş** | Dosya seçici, sürükle-bırak, klasör |
+| **Çıkış** | 400 DPI JPEG |
 
 Lisans, hesap, abonelik, çevrimiçi doğrulama **yoktur**. Program tamamen yerelde çalışır.
 
@@ -42,7 +41,7 @@ node_modules\electron\dist\electron.exe . path\to\foto.jpg
 npm run dist
 ```
 
-Çıktı: `release/Biometrik-Studio-0.1.0.exe` (taşınabilir, kurulum gerektirmez).
+Çıktı: `release/Biometrik-Studio-Setup-0.2.1.exe`.
 
 ## Mimari
 
@@ -52,10 +51,10 @@ src/
     main.js              Electron ana süreç, IPC kayıtları, pencere
     preload.js           contextBridge API (window.studio)
     pipeline/
-      presets.js         Fotoğraf/kağıt presetleri, varsayılan ayarlar
+      presets.js         MEB ölçüsü ve varsayılan ayarlar
       face.js            YuNet yüz algılama (ONNX, 640×640, BGR)
       matting.js         u2netp ön plan maskesi (ONNX, 320×320, ImageNet normalizasyonu)
-      render.js          Kadraj hesabı, arka plan birleştirme, rötuş, baskı sayfası
+      render.js          Kadraj hesabı, arka plan beyazlatma, rötuş, 400 DPI kayıt
   renderer/
     index.html           Arayüz iskeleti
     styles.css           Koyu tema
@@ -95,7 +94,7 @@ assets/
 
 - Uygulama hiçbir ağ isteği yapmaz; telemetri yoktur.
 - Tüm işlemler CPU üzerinde, yerel ONNX Runtime ile yapılır.
-- Çıktı JPEG'leri 300 DPI meta verisiyle yazılır; baskıda fiziksel ölçü korunur.
+- Çıktı JPEG'i 394×512 piksel ve 400 DPI meta verisiyle yazılır.
 
 ## Sürüm ve yayın
 
@@ -115,6 +114,3 @@ Yayın akışı:
 4. Kurulu uygulamalar açılışta güncellemeyi görür ve "Güncelle" düğmesi çıkar.
 
 Kurulum paketi (NSIS) kullanılır; taşınabilir sürüm otomatik güncellenemez.
-
-> `package.json` içindeki `build.publish.owner` alanı GitHub kullanıcı adınızla
-> değiştirilmelidir.

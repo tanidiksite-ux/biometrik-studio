@@ -13,12 +13,11 @@
           <div class="logo">BS</div>
           <div class="brand-text">
             <h1>Biometrik Studio</h1>
-            <p>Vesikalık &amp; biyometrik fotoğraf üretimi</p>
+            <p>MEB biyometrik fotoğraf</p>
           </div>
         </div>
         <div class="topbar-actions">
           <button id="btn-import" class="btn primary">Fotoğraf Ekle</button>
-          <button id="btn-sheet" class="btn">Baskı Sayfası</button>
           <button id="btn-batch" class="btn">Hepsini Kaydet</button>
           <button id="btn-update" class="btn update" hidden>Güncelle</button>
         </div>
@@ -43,7 +42,7 @@
             <div class="empty-state" id="empty-state">
               <div class="empty-icon">⌾</div>
               <h2>Fotoğraf seçin</h2>
-              <p>Yüz algılama, arka plan temizleme ve biyometrik kadraj otomatik uygulanır.</p>
+              <p>Fotoğraf MEB ölçüsüne getirilir: 394×512 px, 400 DPI, beyaz zemin.</p>
               <button id="btn-import-2" class="btn primary">Fotoğraf Ekle</button>
             </div>
             <img id="preview" alt="Önizleme" hidden />
@@ -68,10 +67,7 @@
 
             <section class="panel">
               <h3>Kadraj</h3>
-              <label class="field">
-                <span>Ölçü</span>
-                <select id="preset-select"></select>
-              </label>
+              <p class="hint">MEB 25×32,5 mm · 394×512 px · 400 DPI. Yatay ortalama 50% iken burun ortaya alınır.</p>
               <label class="field">
                 <span>Baş yüksekliği <b id="head-value">75%</b></span>
                 <input id="head-range" type="range" min="50" max="95" step="1" />
@@ -92,7 +88,7 @@
 
             <section class="panel">
               <h3>Arka plan</h3>
-              <div class="swatches" id="swatches"></div>
+              <p class="hint">Zemin beyaz olur. Başka renk yok.</p>
               <label class="switch">
                 <input id="bg-remove" type="checkbox" checked />
                 <span>Arka planı otomatik sil</span>
@@ -125,7 +121,7 @@
                 <button id="btn-export" class="btn primary full">Fotoğrafı Kaydet</button>
               </div>
               <button id="btn-apply-all" class="btn ghost full spaced">Bu ayarı tümüne uygula</button>
-              <p class="hint" id="export-hint">300 DPI JPEG olarak kaydedilir.</p>
+              <p class="hint" id="export-hint">394×512 px, 400 DPI JPEG olarak kaydedilir.</p>
             </section>
           </div>
         </aside>
@@ -136,37 +132,9 @@
         <span class="status-right">
           <span id="status-size">—</span>
           <span class="dot"></span>
-          <span id="status-dpi">300 DPI</span>
+          <span id="status-dpi">400 DPI</span>
         </span>
       </footer>
-    </div>
-
-    <div class="modal" id="sheet-modal" hidden>
-      <div class="modal-card">
-        <header class="modal-head">
-          <h2>Baskı Sayfası</h2>
-          <button id="btn-close-sheet" class="btn ghost">Kapat</button>
-        </header>
-        <div class="modal-body">
-          <div class="sheet-preview"><img id="sheet-image" alt="Baskı önizleme" /></div>
-          <div class="sheet-controls">
-            <label class="field">
-              <span>Kağıt</span>
-              <select id="paper-select"></select>
-            </label>
-            <label class="field">
-              <span>Boşluk (mm) <b id="gap-value">3</b></span>
-              <input id="gap-range" type="range" min="0" max="12" step="1" />
-            </label>
-            <label class="switch">
-              <input id="cut-marks" type="checkbox" checked />
-              <span>Kesim çizgileri</span>
-            </label>
-            <p class="hint" id="sheet-info">—</p>
-            <button id="btn-export-sheet" class="btn primary full">Sayfayı Kaydet</button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <div class="toasts" id="toasts"></div>

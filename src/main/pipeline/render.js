@@ -3,14 +3,13 @@
 const sharp = require("sharp");
 const { detectFaces } = require("./face");
 const { segmentForeground, refineMask } = require("./matting");
-const { getPreset, mmToPx, getPaper, BACKGROUNDS } = require("./presets");
+const { getPreset, mmToPx } = require("./presets");
 const {
   measureBackground,
   measureSkin,
   normalizeSkinTone,
   removeRedEye,
   whitenBackground,
-  whitenConnectedBackground,
   whitenLightBackground,
   borderIsLight,
   validateMeb,
@@ -75,13 +74,23 @@ async function analyzePhoto(inputPath) {
   };
 }
 
-function resolveBackground(options, preset) {
-  const bg = options.background ?? {};
-  if (bg.type === "color") {
-    const presetBg = BACKGROUNDS.find((b) => b.color === preset.background) ?? BACKGROUNDS[0];
-    return bg.color ?? presetBg.color;
-  }
-  return preset.background;
+function resolveBackground() {
+  return "#ffffff";
+}
+
+function largestFace(faces) {
+  return faces.reduce((a, b) => (a.box.w * a.box.h >= b.box.w * b.box.h ? a : b));
+}
+
+/** MEB orta çizgiyi buruna göre kurar. Burun yoksa göz ortası, o da yoksa kutu ortası. */
+function horizontalAnchor(face) {
+  const nose = face?.landmarks?.nose;
+  if (nose && Number.isFinite(nose.x)) return nose.x;
+  const left = face?.landmarks?.leftEye;
+  const right = face?.landmarks?.rightEye;
+  if (left && right) return (left.x + right.x) / 2;
+  if (face?.box) return face.box.x + face.box.w / 2;
+  return null;
 }
 
 function hexToRgb(hex) {
@@ -364,17 +373,13 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
     tracked.skinTone = normalizeSkinTone(rgb, width, height, faceBoxOut);
   }
 
-  // Yüz kutusunun merkezini tam orta noktaya getir (hem yatay hem dikey).
-  // Kayma birkaç pikseldir; kırpma ve ölçek değişimi yoktur, boşluk beyazdır.
+  // Burun orta çizgiye gelsin. Dikey kaydırma yok: beyaz şerit oluşmasın.
+  // Kaydırıcı, otomatik ortalama bittikten sonra uygulanır; ikinci geçiş onu silmez.
   let alignedRgb = rgb;
   if (meb.center !== false) {
-    const nudge = ((options.shiftX ?? 0.5) - 0.5) * width * 0.12;
-    const limitX = width * 0.06;
-    const limitY = height * 0.04;
+    const limitX = Math.round(width * 0.08);
     let totalDx = 0;
-    let totalDy = 0;
-    // Dedektör kaydırmadan sonra kutuyu bir miktar oynattığı için iki geçiş.
-    for (let pass = 0; pass < 2; pass += 1) {
+    for (let pass = 0; pass < 3; pass += 1) {
       const encoded = await sharp(alignedRgb, {
         raw: { width, height, channels: 3 },
       })
@@ -382,24 +387,19 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
         .toBuffer();
       const probe = await detectFaces(encoded, width, height);
       if (!probe.length) break;
-      const box = probe[0].box;
-      const dx = Math.max(
-        -limitX,
-        Math.min(
-          limitX,
-          Math.round(width / 2 - (box.x + box.w / 2) + (pass === 0 ? nudge : 0)),
-        ),
-      );
-      const dy = Math.max(
-        -limitY,
-        Math.min(limitY, Math.round(height / 2 - (box.y + box.h / 2))),
-      );
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) break;
-      alignedRgb = shiftImage(alignedRgb, width, height, dx, dy);
+      const anchorX = horizontalAnchor(largestFace(probe));
+      if (anchorX == null) break;
+      const dx = Math.max(-limitX, Math.min(limitX, Math.round(width / 2 - anchorX)));
+      if (Math.abs(dx) < 1) break;
+      alignedRgb = shiftImage(alignedRgb, width, height, dx, 0);
       totalDx += dx;
-      totalDy += dy;
     }
-    tracked.center = { dx: totalDx, dy: totalDy };
+    const nudge = Math.round(((options.shiftX ?? 0.5) - 0.5) * width * 0.2);
+    if (nudge) {
+      alignedRgb = shiftImage(alignedRgb, width, height, nudge, 0);
+      totalDx += nudge;
+    }
+    tracked.center = { dx: totalDx, dy: 0, anchor: "nose" };
   }
 
   const fixedBuffer = await sharp(alignedRgb, {
@@ -413,10 +413,10 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
   const best = outFaces.length
     ? outFaces.reduce((a, b) => (a.box.w * a.box.h >= b.box.w * b.box.h ? a : b))
     : null;
-  const skin = best ? measureSkin(rgb, width, height, best.box) : null;
+  const skin = best ? measureSkin(alignedRgb, width, height, best.box) : null;
   const eyePoints = best ? [best.landmarks.leftEye, best.landmarks.rightEye] : [];
   const eyeDistance = best ? Math.hypot(eyePoints[0].x - eyePoints[1].x, eyePoints[0].y - eyePoints[1].y) : 0;
-  const background = measureBackground(rgb, width, height, best?.box ?? null);
+  const background = measureBackground(alignedRgb, width, height, best?.box ?? null);
   const outMetrics = best ? faceMetrics(best) : null;
 
   // Taç noktası: beyazlatılmış görüntüde ilk kez belirgin ölçüde beyaz
@@ -428,7 +428,7 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
       let nonWhite = 0;
       for (let x = 0; x < width; x += 1) {
         const i = (y * width + x) * 3;
-        if (!(rgb[i] > 246 && rgb[i + 1] > 246 && rgb[i + 2] > 246)) nonWhite += 1;
+        if (!(alignedRgb[i] > 246 && alignedRgb[i + 1] > 246 && alignedRgb[i + 2] > 246)) nonWhite += 1;
       }
       if (nonWhite > need) crownY = y;
     }
@@ -441,7 +441,7 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
     eyeDistance,
     eyePoints,
     background,
-    rgb,
+    rgb: alignedRgb,
     metrics: outMetrics,
     crownY,
   });
@@ -485,7 +485,7 @@ async function renderPhoto(inputPath, options, { preview = false } = {}) {
   }
   const metrics = face ? faceMetrics(face) : null;
 
-  const bgHex = resolveBackground(options, preset);
+  const bgHex = resolveBackground();
   const fillRgb = hexToRgb(bgHex);
   const rect = computeCrop(metrics, preset, options || {}, img);
 
@@ -695,80 +695,4 @@ function buildChecks({ preset, metrics, rect, outW, outH, stats, faceCount }) {
   };
 }
 
-/**
- * Baski sayfasi (N-up) olusturur.
- * @param {string[]} paths islenmis fotograf dosyalari veya kaynak yollar
- * @param {{paperId?: string, options?: object, label?: boolean}} config
- */
-async function renderSheet(paths, config = {}) {
-  const paper = getPaper(config.paperId);
-  const preset = getPreset(config.options?.presetId);
-  const dpi = config.dpi ?? paper.dpi;
-  const gapMm = config.gapMm ?? 3;
-  const marginMm = config.marginMm ?? 5;
-  const cutMarks = config.cutMarks !== false;
-
-  const paperW = mmToPx(paper.widthMm, dpi);
-  const paperH = mmToPx(paper.heightMm, dpi);
-  const photoW = mmToPx(preset.widthMm, dpi);
-  const photoH = mmToPx(preset.heightMm, dpi);
-  const gap = mmToPx(gapMm, dpi);
-  const margin = mmToPx(marginMm, dpi);
-
-  const cols = Math.max(1, Math.floor((paperW - 2 * margin + gap) / (photoW + gap)));
-  const rows = Math.max(1, Math.floor((paperH - 2 * margin + gap) / (photoH + gap)));
-  const capacity = cols * rows;
-
-  const items = [];
-  for (let i = 0; i < Math.min(paths.length, capacity); i += 1) {
-    const rendered = await renderPhoto(paths[i], config.options ?? {}, { preview: false });
-    items.push(await sharp(rendered.buffer).resize(photoW, photoH, { fit: "fill" }).png().toBuffer());
-  }
-
-  const marks = [];
-  if (cutMarks) {
-    const lineColor = { r: 190, g: 190, b: 190 };
-    const thickness = Math.max(1, Math.round(dpi / 300));
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const x = margin + c * (photoW + gap);
-        const y = margin + r * (photoH + gap);
-        if (x + photoW > paperW || y + photoH > paperH) continue;
-        marks.push({ x: x - gap / 2, y, h: photoH, color: lineColor, thickness });
-        marks.push({ x, y: y - gap / 2, w: photoW, color: lineColor, thickness });
-      }
-    }
-  }
-
-  const composites = items.map((input, index) => {
-    const c = index % cols;
-    const r = Math.floor(index / cols);
-    return { input, left: margin + c * (photoW + gap), top: margin + r * (photoH + gap) };
-  });
-
-  for (const m of marks) {
-    const width = m.w ?? m.thickness;
-    const height = m.h ?? m.thickness;
-    const svg = Buffer.from(
-      `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><rect width="${width}" height="${height}" fill="rgb(${m.color.r},${m.color.g},${m.color.b})"/></svg>`,
-    );
-    composites.push({ input: svg, left: Math.round(m.x), top: Math.round(m.y) });
-  }
-
-  const buffer = await sharp({
-    create: { width: paperW, height: paperH, channels: 3, background: { r: 255, g: 255, b: 255 } },
-  })
-    .composite(composites)
-    .jpeg({ quality: 95, chromaSubsampling: "4:4:4" })
-    .withMetadata({ density: dpi })
-    .toBuffer();
-
-  return {
-    buffer,
-    width: paperW,
-    height: paperH,
-    layout: { cols, rows, capacity, count: items.length, gapMm, marginMm },
-  };
-}
-
-module.exports = { analyzePhoto, renderPhoto, renderSheet, faceMetrics, computeCrop, mmToPx };
+module.exports = { analyzePhoto, renderPhoto, faceMetrics, computeCrop, mmToPx };

@@ -12,8 +12,6 @@ contextBridge.exposeInMainWorld("studio", {
   analyze: (filePath) => invoke("photo:analyze", { path: filePath }),
   render: (filePath, options, preview = true) => invoke("photo:render", { path: filePath, options, preview }),
   exportPhoto: (payload) => invoke("photo:export", payload),
-  renderSheet: (payload) => invoke("sheet:render", payload),
-  exportSheet: (payload) => invoke("sheet:export", payload),
   exportBatch: (payload) => invoke("batch:export", payload),
   onBatchProgress: (callback) => {
     ipcRenderer.on("studio:batch-progress", (_event, progress) => callback(progress));

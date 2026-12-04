@@ -362,10 +362,15 @@ function validateMeb({ width, height, faces, skin, eyeDistance, eyePoints, backg
   let centeredOk = false;
   let centeredDetail = "yüz bulunamadı";
   if (best) {
-    const cx = (best.box.x + best.box.w / 2) / width;
+    // MEB orta çizgiyi buruna göre denetler. Kutu ortası %50 olsa da burun solda kalabilir.
+    const noseX = best.landmarks?.nose?.x;
+    const cx = (Number.isFinite(noseX) ? noseX : best.box.x + best.box.w / 2) / width;
     const cy = (best.box.y + best.box.h / 2) / height;
-    centeredOk = Math.abs(cx - 0.5) <= 0.035 && cy >= 0.4 && cy <= 0.62;
-    centeredDetail = `yatay ${(cx * 100).toFixed(1)}% · dikey ${(cy * 100).toFixed(1)}%`;
+    const horizontalOk = Math.abs(cx - 0.5) <= 0.015;
+    const verticalOk = cy >= 0.34 && cy <= 0.68;
+    centeredOk = horizontalOk && verticalOk;
+    centeredDetail = `burun yatay ${(cx * 100).toFixed(1)}%`;
+    if (!verticalOk) centeredDetail += ` · yüz dikey ${(cy * 100).toFixed(1)}%`;
   }
   rules.push(rule("centered", centeredOk, centeredDetail, { faces: faces.length }));
 

@@ -1,9 +1,9 @@
 {
   "name": "biometrik-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "author": "Biometrik Studio",
-  "description": "Biyometrik / vesikalik fotograf uretim studyosu - lisanssiz, cevrimdisi masaustu uygulamasi",
+  "description": "MEB biyometrik fotograf duzenleyici - lisanssiz, cevrimdisi masaustu uygulamasi",
   "main": "src/main/main.js",
   "repository": {
     "type": "git",
