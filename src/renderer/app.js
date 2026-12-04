@@ -471,10 +471,8 @@ function renderMebReport(report) {
     $("checks").appendChild(el);
   };
   chip(failed === 0 ? "MEB kontrolleri <b>TAMAM</b>" : `<b>${failed}</b> kural hatası`, failed === 0 ? "ok" : "error");
-  const head = report.rules.find((rule) => rule.id === "headSize");
   const eye = report.rules.find((rule) => rule.id === "eyeLine");
-  if (head) chip(head.detail, head.ok ? "" : "warn");
-  if (eye) chip(eye.detail, eye.ok ? "" : "warn");
+  if (eye && !eye.ok) chip(eye.detail, "warn");
 }
 
 function handleUpdate(status) {

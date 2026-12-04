@@ -23,8 +23,7 @@ const RULES = {
   skinTone: "Geçerli ten rengi olmalıdır",
   redEye: "Kırmızı göz olmamalı",
   centered: "Yüz ortalanmış olmalıdır",
-  headSize: "Yüz yüksekliği 17,3–19,5 mm olmalıdır",
-  eyeLine: "Göz hizası 17,3–19,5 mm olmalıdır",
+  eyeLine: "Göz hizası alttan 17,3–19,5 mm olmalıdır",
   eyeLevel: "Gözler aynı seviyede olmalıdır",
 };
 
@@ -374,29 +373,15 @@ function validateMeb({ width, height, faces, skin, eyeDistance, eyePoints, backg
   }
   rules.push(rule("centered", centeredOk, centeredDetail, { faces: faces.length }));
 
-  // Sablon kurallari (ICAO/MEB olculeri) bilgilendirme amacli; gecisi engellemez.
+  // Şablon: 17,3–19,5 mm alttan göz hizası. Baş yüksekliği bu sayıda tanımlı değil.
   if (metrics) {
-    const chin = metrics.box
-      ? Math.min(metrics.chinY, metrics.box.y + metrics.box.h)
-      : metrics.chinY;
-    const crown = crownY ?? metrics.headTopY;
-    const headPct = (Math.max(1, chin - crown) / height) * 100;
-    rules.push(
-      rule(
-        "headSize",
-        headPct >= 53.2 && headPct <= 60,
-        "yüz yüksekliği %" + headPct.toFixed(1) + " (şablon %53,2–60)",
-        { percent: headPct },
-        true,
-      ),
-    );
-    const eyePct = (metrics.eyeCenter.y / height) * 100;
+    const fromBottomMm = ((height - metrics.eyeCenter.y) / height) * 32.5;
     rules.push(
       rule(
         "eyeLine",
-        eyePct >= 40 && eyePct <= 46.8,
-        "göz hizası %" + eyePct.toFixed(1) + " (şablon %40–46,8)",
-        { percent: eyePct },
+        fromBottomMm >= 17.3 && fromBottomMm <= 19.5,
+        "göz hizası alttan " + fromBottomMm.toFixed(1) + " mm (şablon 17,3–19,5)",
+        { mm: fromBottomMm },
         true,
       ),
     );

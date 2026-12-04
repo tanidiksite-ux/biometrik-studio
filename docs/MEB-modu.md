@@ -27,9 +27,9 @@ MEB'in döndürdüğü altı başlık (geçişi bunlar belirler):
 
 MEB/ICAO şablonundaki ek ölçüler (bilgilendirme amaçlı, geçişi engellemez):
 
-7. Yüz yüksekliği 17,3–19,5 mm
-8. Göz hizası alt kenardan 17,3–19,5 mm
-9. Gözler aynı seviyede olmalıdır
+7. Göz hizası alt kenardan 17,3–19,5 mm
+8. Gözler aynı seviyede olmalıdır
+9. Burun orta çizgide olmalıdır
 
 ## Otomatik onarımlar
 
@@ -37,7 +37,7 @@ MEB/ICAO şablonundaki ek ölçüler (bilgilendirme amaçlı, geçişi engelleme
 |---|---|
 | Gri/gölgeli arka plan | Ön plan maskesi dışındaki her piksel tam beyaza çekilir; yarı saydam kenar halkası temizlenir |
 | Baş eğikliği | Göz çizgisinin açısı ölçülür, görüntü ters yönde döndürülür (kaynak + çıktı ölçeğinde iki aşamalı) |
-| Yüz kadrajı | Yüz yüksekliği %56,6'ya (17,3–19,5 mm bandının ortası), göz hattı %43,4'e oturtulur |
+| Göz hizası | Alttan 17,3–19,5 mm bandının en yakın kenarına kaydırılır. Bu sayı baş yüksekliği değildir |
 | Yatay ortalama | Burun orta çizgiye alınır. Kaydırıcı bundan sonra uygulanır; 50% ek kaydırma yapmaz |
 | Renk kayması | Yüz bölgesinin Cr/Cb ortalaması ölçülür; ten rengi bandının dışındaysa tüm görüntü sınırlı şekilde kaydırılır |
 | Kırmızı göz | Göz çevresinde R kanalı baskın, koyu ve doygun pikseller nötrleştirilir; cilt ve göz akı korunur |
@@ -55,8 +55,7 @@ Kaydedilen dosya tam olarak 394×512 piksel, 400 DPI olur.
 
 ## Sınırlar
 
-- Yüz yüksekliği ve göz hizası, yüz işaretçilerinden **tahmin edilir**; MEB'in kendi
-  ölçümü birkaç piksel farklı olabilir. Şüphede kalırsan kaydırıcıyla bandın ortasına çek.
+- Göz hizası yüz işaretçilerinden tahmin edilir. Şablonda 17,3–19,5 mm alttan göz çizgisidir.
 - Birden fazla yüz varsa kadraj daraltılarak çözülür; ikinci kişi kareye giriyorsa
   yakınlaştırma ile dışarıda bırakılmalıdır.
 - Kırmızı göz onarımı yalnızca gerçek kırmızı göz piksellerine dokunur; göz rengini

@@ -93,6 +93,14 @@ function horizontalAnchor(face) {
   return null;
 }
 
+/** Şablondaki göz hizası: iki gözün dikey ortası. */
+function eyeLineY(face) {
+  const left = face?.landmarks?.leftEye;
+  const right = face?.landmarks?.rightEye;
+  if (left && right) return (left.y + right.y) / 2;
+  return null;
+}
+
 function hexToRgb(hex) {
   const value = hex.replace("#", "");
   return {
@@ -373,12 +381,14 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
     tracked.skinTone = normalizeSkinTone(rgb, width, height, faceBoxOut);
   }
 
-  // Burun orta çizgiye gelsin. Dikey kaydırma yok: beyaz şerit oluşmasın.
-  // Kaydırıcı, otomatik ortalama bittikten sonra uygulanır; ikinci geçiş onu silmez.
+  // Şablon: burun orta çizgide, göz hizası alttan 17,3–19,5 mm.
+  // Kaydırıcılar otomatik yerleştirmeden sonra uygulanır.
   let alignedRgb = rgb;
   if (meb.center !== false) {
     const limitX = Math.round(width * 0.08);
+    const limitY = Math.round(height * 0.06);
     let totalDx = 0;
+    let totalDy = 0;
     for (let pass = 0; pass < 3; pass += 1) {
       const encoded = await sharp(alignedRgb, {
         raw: { width, height, channels: 3 },
@@ -387,19 +397,43 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
         .toBuffer();
       const probe = await detectFaces(encoded, width, height);
       if (!probe.length) break;
-      const anchorX = horizontalAnchor(largestFace(probe));
+      const face = largestFace(probe);
+      const anchorX = horizontalAnchor(face);
       if (anchorX == null) break;
       const dx = Math.max(-limitX, Math.min(limitX, Math.round(width / 2 - anchorX)));
       if (Math.abs(dx) < 1) break;
       alignedRgb = shiftImage(alignedRgb, width, height, dx, 0);
       totalDx += dx;
     }
-    const nudge = Math.round(((options.shiftX ?? 0.5) - 0.5) * width * 0.2);
-    if (nudge) {
-      alignedRgb = shiftImage(alignedRgb, width, height, nudge, 0);
-      totalDx += nudge;
+    // Göz çok yüksekse aşağı, çok alçaktaysa yukarı: en yakın şablon kenarına.
+    const eyeMin = height * 0.4;
+    const eyeMax = height * 0.468;
+    for (let pass = 0; pass < 2; pass += 1) {
+      const encoded = await sharp(alignedRgb, {
+        raw: { width, height, channels: 3 },
+      })
+        .png()
+        .toBuffer();
+      const probe = await detectFaces(encoded, width, height);
+      if (!probe.length) break;
+      const eyeY = eyeLineY(largestFace(probe));
+      if (eyeY == null) break;
+      let dy = 0;
+      if (eyeY < eyeMin) dy = Math.round(eyeMin - eyeY);
+      else if (eyeY > eyeMax) dy = Math.round(eyeMax - eyeY);
+      dy = Math.max(-limitY, Math.min(limitY, dy));
+      if (Math.abs(dy) < 1) break;
+      alignedRgb = shiftImage(alignedRgb, width, height, 0, dy);
+      totalDy += dy;
     }
-    tracked.center = { dx: totalDx, dy: 0, anchor: "nose" };
+    const nudge = Math.round(((options.shiftX ?? 0.5) - 0.5) * width * 0.2);
+    const vNudge = Math.round((options.eyeLineOffset ?? 0) * height * 0.15);
+    if (nudge || vNudge) {
+      alignedRgb = shiftImage(alignedRgb, width, height, nudge, vNudge);
+      totalDx += nudge;
+      totalDy += vNudge;
+    }
+    tracked.center = { dx: totalDx, dy: totalDy, anchor: "nose" };
   }
 
   const fixedBuffer = await sharp(alignedRgb, {

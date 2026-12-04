@@ -12,8 +12,8 @@ const PHOTO_PRESETS = [
     group: "MEB",
     widthMm: 25,
     heightMm: 32.5,
-    // MEB şablonu: yüz yüksekliği 17,3–19,5 mm, göz hizası alt kenardan 17,3–19,5 mm.
-    // 32,5 mm'ye oranlandığında: yüz 0,532–0,600 · göz hattı üstten 0,400–0,468.
+    // Şablon: 17,3–19,5 mm alttan göz hizasıdır, baş yüksekliği değildir.
+    // 32,5 mm çerçevede bu, üstten %40,0–46,8 aralığıdır.
     headRatio: 0.566,
     headRatioRange: [0.532, 0.6],
     eyeLine: 0.434,
