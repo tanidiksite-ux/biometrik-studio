@@ -41,7 +41,8 @@
       {
         "provider": "github",
         "owner": "tanidiksite-ux",
-        "repo": "biometrik-studio"
+        "repo": "biometrik-studio",
+        "releaseType": "release"
       }
     ],
     "win": {
