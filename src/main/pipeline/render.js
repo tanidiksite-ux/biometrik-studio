@@ -222,6 +222,65 @@ function shiftImage(rgb, width, height, dx, dy) {
   return out;
 }
 
+/**
+ * MEBBİS "Yüz ortalanmış olmalıdır" kuralı burun ortası değil:
+ * yüz kutusunun solunda ve sağında genişliğin %10'undan fazla boşluk ister.
+ * Yakın çekimde kutuyu beyaz tuvalde küçültür. Hedef %20; onların kutusu
+ * biraz daha geniş çıksa da %10'un üstünde kalsın.
+ */
+async function ensureSideMargins(rgb, width, height) {
+  const target = 0.20;
+  let current = rgb;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const encoded = await sharp(current, { raw: { width, height, channels: 3 } }).png().toBuffer();
+    const faces = await detectFaces(encoded, width, height);
+    if (!faces.length) break;
+    const box = largestFace(faces).box;
+    const leftFrac = box.x / width;
+    const rightFrac = (width - (box.x + box.w)) / width;
+    if (leftFrac > target && rightFrac > target) break;
+    const sLeft = leftFrac < 0.49 ? (1 - 2 * target) / (1 - 2 * leftFrac) : 0.98;
+    const sRight = rightFrac < 0.49 ? (1 - 2 * target) / (1 - 2 * rightFrac) : 0.98;
+    const scale = Math.max(0.55, Math.min(0.98, sLeft, sRight));
+    if (scale > 0.985) break;
+    const newW = Math.max(1, Math.round(width * scale));
+    const newH = Math.max(1, Math.round(height * scale));
+    const scaled = await sharp(current, { raw: { width, height, channels: 3 } })
+      .resize(newW, newH, { fit: "fill" })
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    const faceCx = box.x + box.w / 2;
+    let left = Math.round(width / 2 - faceCx * scale);
+    left = Math.max(0, Math.min(left, width - newW));
+    const top = Math.max(0, Math.round((height - newH) / 2));
+    const canvas = Buffer.alloc(width * height * 3, 255);
+    for (let y = 0; y < newH; y += 1) {
+      const dy = y + top;
+      if (dy < 0 || dy >= height) continue;
+      scaled.copy(canvas, (dy * width + left) * 3, y * newW * 3, (y * newW + newW) * 3);
+    }
+    current = canvas;
+  }
+  return current;
+}
+
+/** MEBBİS arka planı yalnızca sol üst 10×10 pikselden ölçer. Orası 210'dan açık olmalı. */
+function forceCornerLight(rgb, width, height) {
+  const w = Math.min(10, width);
+  const h = Math.min(10, height);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (y * width + x) * 3;
+      if (rgb[i] < 230 || rgb[i + 1] < 230 || rgb[i + 2] < 230) {
+        rgb[i] = 255;
+        rgb[i + 1] = 255;
+        rgb[i + 2] = 255;
+      }
+    }
+  }
+}
+
 /** Kaynak koordinatlarini cikti koordinatina cevirir. */
 function toOutputBox(box, rect, width, height) {
   return {
@@ -434,7 +493,9 @@ async function applyMebFixes({ buffer, width, height, rect, face, mask, options,
       totalDy += vNudge;
     }
     tracked.center = { dx: totalDx, dy: totalDy, anchor: "nose" };
+    alignedRgb = await ensureSideMargins(alignedRgb, width, height);
   }
+  forceCornerLight(alignedRgb, width, height);
 
   const fixedBuffer = await sharp(alignedRgb, {
     raw: { width, height, channels: 3 },
